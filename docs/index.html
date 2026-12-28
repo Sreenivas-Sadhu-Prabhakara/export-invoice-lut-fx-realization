@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Export Invoice LUT &amp; FX Realisation Tracker · Open MSME</title>
+<meta name="description" content="A free, offline tool for Indian exporters and freelancers that tracks each export invoice against its LUT, the FEMA realisation deadline and the rule 96A GST clock, converts at the exchange rates you log, and flags unrealised or overdue money.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> LUT &amp; FX Realisation <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Finance · India · exporters and freelancers</p>
+    <h1>Export invoices against the LUT, the FEMA deadline and the GST clock</h1>
+    <p class="lede">Every export invoice runs on two clocks with different dates. One is FEMA's deadline for bringing the money home. The other is rule 96A's limit, after which the IGST you did not charge under your Letter of Undertaking becomes payable with interest. This tool keeps both for every invoice, converts at the rates you log, and puts what is unrealised or overdue at the top.</p>
+    <div class="who">
+      <span class="pill">Small exporters of goods and services, freelancers billing abroad</span>
+      <span class="pill reg">FEMA Regulations 2026 reg. 5 · CGST rule 96A · Notification 37/2017-CT</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>LUT cover, by filing date</h3><p>An LUT is furnished for a financial year and before export. An invoice dated before the filing date, or in a year with no LUT on record, is flagged red. The board also says whether today is covered and reminds you before 31 March.</p></div>
+      <div class="feat"><h3>The FEMA clock</h3><p>For exports from 1 October 2026: 9 months from shipment (goods) or the invoice date (services), 12 if invoiced or settled in rupees, or a bank extension. For older exports it asks for the period your AD bank confirms and computes no due date without it.</p></div>
+      <div class="feat"><h3>The rule 96A GST clock</h3><p>Goods must leave India within 3 months of the invoice. Service money must arrive within 1 year or the FEMA period, whichever is later. After that, IGST with interest is payable within 15 days. This clock is kept separate from FEMA's.</p></div>
+      <div class="feat"><h3>Rupees at logged rates</h3><p>Each invoice is booked at the latest rate you logged on or before its date. Rupees received come from the bank advice, so the FX difference is a real one. The outstanding amount is estimated at your latest rate. If no rate is logged, no rupee value is shown, not zero.</p></div>
+      <div class="feat"><h3>Receipts applied to invoices</h3><p>One wire can pay several invoices. A receipt is applied only in its own currency, never beyond what it brought in or what an invoice is still owed. Money not applied to any invoice stays on the board as unallocated.</p></div>
+      <div class="feat"><h3>An append-only log</h3><p>Nothing is edited or deleted. A correction is a new entry that supersedes the old one, and a void cancels one. Each carries a reason, and before saving it shows which invoices it would change. A change of periods is logged too.</p></div>
+    </div>
+
+    <h2>A worked example (made up)</h2>
+    <p>These figures are invented to show the arithmetic. They are not real rates or a real business.</p>
+    <ul>
+      <li>LUT for 2026-27 filed 2 April 2026. Rates logged: USD at Rs 88.0000 on 14 October 2026 and Rs 89.1000 on 24 December 2026.</li>
+      <li>Services invoice EXP/26-27/031 of 14 October 2026, USD 4,800.00, under LUT, expected by 13 November.</li>
+      <li>On 5 December the bank credits USD 4,780.00 (USD 20 went in charges abroad) as Rs 4,23,508.00.</li>
+    </ul>
+    <p>The board on 29 December 2026 shows the following:</p>
+    <ul>
+      <li><strong>Booked</strong> at 4,800 × 88.0000 = <strong>Rs 4,22,400.00</strong>.</li>
+      <li><strong>FX difference</strong> on what arrived: 4,23,508.00 − 4,780 × 88.0000 (Rs 4,20,640.00) = <strong>Rs 2,868.00</strong>.</li>
+      <li><strong>USD 20.00 still outstanding</strong>, estimated at 20 × 89.1000 = Rs 1,782.00, and flagged amber because it was expected by 13 November.</li>
+      <li><strong>FEMA due</strong> 14 July 2027: 9 months from the invoice date.</li>
+      <li><strong>Rule 96A limit</strong> 14 October 2027: 12 months, which is later than the FEMA date. If the USD 20 has not come by then, IGST with interest on the unrealised part is payable by 29 October 2027.</li>
+    </ul>
+
+    <h2>Install and run</h2>
+    <p>You need Go 1.25 or later. Nothing else.</p>
+<pre tabindex="0"><code>git clone https://github.com/sreenivas-sadhu-prabhakara/export-invoice-lut-fx-realization
+cd export-invoice-lut-fx-realization
+go build -o export-invoice-lut-fx-realization .
+./export-invoice-lut-fx-realization -addr 127.0.0.1:8080 -data ./export-invoice-lut-fx-realization-data.json</code></pre>
+    <p>Open the address it prints. Record your LUT first, then a rate for each invoice date, then the invoices and the receipts.</p>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It files nothing and sends nothing: no EDPMS, no eBRC, no GST portal, no bank. There are no outbound network calls.</li>
+      <li>It does not fetch exchange rates. You log them, with their source.</li>
+      <li>It does not compute the IGST or interest amount under rule 96A. It gives the dates.</li>
+      <li>It does not track the export declaration for services, write-offs and reductions, the Rs 10 lakh self-declaration route or refund claims (RFD-01). For those, see <a href="https://sreenivas-sadhu-prabhakara.github.io/export-proceeds-radar-edpms-ebrc/">Export Proceeds Radar</a> and the <a href="https://sreenivas-sadhu-prabhakara.github.io/export-services-gst-lut-helper/">Export-of-Services GST &amp; LUT Helper</a>.</li>
+      <li>It is not advice. Your AD bank decides FEMA questions, and your tax adviser decides GST ones.</li>
+    </ul>
+    <p>Free and open source (MIT). Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>.</p>
+  </div>
+</main>
+
+<footer class="foot"><div class="wrap"><span>Open MSME · MIT licence</span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></div></footer>
+<script src="assets/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Export Invoice LUT &amp; FX Realisation Tracker · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> LUT &amp; FX Realisation <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your log is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Finance · India · exporters and freelancers</p>
+    <h1>Export invoices against the LUT, the FEMA deadline and the GST clock</h1>
+    <p class="lede">Every export invoice runs two clocks: the FEMA period to bring the money home, and the rule 96A period after which the IGST you did not charge under your LUT falls due. This log tracks both for each invoice, converts at the rates you log, and puts whatever is unrealised or overdue at the top.</p>
+    <div class="who">
+      <span class="pill">Exporters of goods and services, freelancers billing abroad</span>
+      <span class="pill reg">FEMA Regulations 2026 reg. 5 · CGST rule 96A · Notification 37/2017-CT</span>
+      <span class="pill">Runs on your machine, sends nothing</span>
+    </div>
+  </section>
+
+  <div class="asofline">
+    <div class="field">
+      <label for="asof">As of <span class="hint">leave empty for today (<span id="today-text"></span>), or pick a date to look back or ahead</span></label>
+      <div class="inp"><input type="date" id="asof"></div>
+    </div>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="board" aria-pressed="true">Board</button>
+    <button type="button" data-tab="invoice" aria-pressed="false">Invoice</button>
+    <button type="button" data-tab="receipt" aria-pressed="false">Receipt</button>
+    <button type="button" data-tab="rates" aria-pressed="false">FX rates</button>
+    <button type="button" data-tab="lut" aria-pressed="false">LUT</button>
+    <button type="button" data-tab="log" aria-pressed="false">Log</button>
+    <button type="button" data-tab="rules" aria-pressed="false">Rules &amp; settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── board ───────── -->
+  <section class="card panel" id="panel-board">
+    <h2>Realisation board, worst first <span class="asof-tag" id="board-asof"></span></h2>
+    <div class="lutbox" id="lut-status"></div>
+    <div class="counts" id="counts"></div>
+    <p class="empty" id="board-empty" hidden></p>
+    <div id="rows"></div>
+
+    <h3 class="sub">Per currency <span class="hint">currencies are never added together; the rupee estimate is at the latest rate you logged</span></h3>
+    <div id="exposure"></div>
+    <div id="unallocated"></div>
+
+    <div class="btnrow">
+      <a class="btn ghost" id="csv-link" href="api/board.csv" download>Download board (CSV)</a>
+      <button class="btn ghost" type="button" id="print-btn">Print</button>
+    </div>
+    <p class="note">The board reads only what is in your log. A receipt counts from the date the bank credited it. An invoice with no logged rate shows no rupee value, not zero. FEMA and rule 96A are separate clocks with separate dates. Nothing here is advice or a filing: your AD bank and your tax adviser decide.</p>
+  </section>
+
+  <!-- ───────── invoice ───────── -->
+  <section class="card panel" id="panel-invoice" hidden>
+    <h2 id="inv-title">Record an export invoice</h2>
+    <form id="inv-form" novalidate>
+      <div class="correcting" id="inv-correcting" hidden></div>
+      <div class="row2">
+        <div class="field"><label for="inv-number">Invoice number</label><input type="text" id="inv-number" autocomplete="off" placeholder="e.g. EXP/26-27/014"></div>
+        <div class="field"><label for="inv-date">Invoice date</label><div class="inp"><input type="date" id="inv-date"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="inv-supply">Goods or services</label>
+          <select id="inv-supply"><option value="">Choose…</option><option value="services">Services</option><option value="goods">Goods</option></select></div>
+        <div class="field" id="inv-ship-field"><label for="inv-ship">Shipment date <span class="hint">goods only; or the date of sale from an overseas warehouse. Leave empty until shipped</span></label><div class="inp"><input type="date" id="inv-ship"></div></div>
+      </div>
+      <div class="field"><label for="inv-buyer">Buyer</label><input type="text" id="inv-buyer" autocomplete="off" placeholder="Name of the foreign client"></div>
+      <div class="row2">
+        <div class="field"><label for="inv-currency">Invoice currency</label><select id="inv-currency"></select></div>
+        <div class="field"><label for="inv-amount">Invoice amount <span class="hint" id="inv-amount-hint">in the invoice currency</span></label><input type="text" id="inv-amount" inputmode="decimal" autocomplete="off" placeholder="e.g. 4,800.00"></div>
+      </div>
+      <div class="field check"><input type="checkbox" id="inv-settled"><label for="inv-settled">Foreign-currency invoice to be settled in Indian rupees <span class="hint">gets the rupee realisation period</span></label></div>
+      <div class="field"><label for="inv-route">How it went out</label>
+        <select id="inv-route"><option value="">Choose…</option><option value="lut">Under LUT, without IGST</option><option value="igst">With IGST paid</option></select></div>
+      <div class="row2">
+        <div class="field"><label for="inv-expected">Money expected by <span class="hint">your credit terms; optional</span></label><div class="inp"><input type="date" id="inv-expected"></div></div>
+        <div class="field"><label for="inv-extended">Bank extended realisation to <span class="hint">only if your AD bank granted it</span></label><div class="inp"><input type="date" id="inv-extended"></div></div>
+      </div>
+      <div class="field"><label for="inv-bankmonths">Realisation period your AD bank confirmed, in months <span class="hint">needed for exports before 1 October 2026; leave empty otherwise</span></label><input type="number" id="inv-bankmonths" min="1" max="60" step="1" inputmode="numeric"></div>
+      <div class="field" id="inv-note-field" hidden><label for="inv-note">Why this correction</label><input type="text" id="inv-note" autocomplete="off"></div>
+      <div id="inv-preview"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="inv-submit">Record invoice</button>
+        <button class="btn ghost" type="button" data-cancel="inv" hidden>Cancel correction</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── receipt ───────── -->
+  <section class="card panel" id="panel-receipt" hidden>
+    <h2 id="rc-title">Record money received</h2>
+    <p class="hint">One inward remittance as your bank credited it: the FIRA, FIRC or bank advice. Apply it to the invoices it pays; anything not applied stays visible as unallocated.</p>
+    <form id="rc-form" novalidate>
+      <div class="correcting" id="rc-correcting" hidden></div>
+      <div class="row2">
+        <div class="field"><label for="rc-ref">Bank reference <span class="hint">FIRA / FIRC / advice number</span></label><input type="text" id="rc-ref" autocomplete="off"></div>
+        <div class="field"><label for="rc-date">Date credited</label><div class="inp"><input type="date" id="rc-date"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="rc-currency">Currency received</label><select id="rc-currency"></select></div>
+        <div class="field"><label for="rc-amount">Amount received <span class="hint">foreign amount, after any charges deducted abroad</span></label><input type="text" id="rc-amount" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <div class="row2">
+        <div class="field" id="rc-inr-field"><label for="rc-inr">Rupees credited <span class="hint">as on the bank advice</span></label><input type="text" id="rc-inr" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="rc-remitter">Remitter <span class="hint">optional</span></label><input type="text" id="rc-remitter" autocomplete="off"></div>
+      </div>
+      <h3 class="sub">Applied to</h3>
+      <div id="rc-allocs"></div>
+      <button class="btn ghost small" type="button" id="rc-add-alloc">Apply to another invoice</button>
+      <div class="field" id="rc-note-field" hidden><label for="rc-note">Why this correction</label><input type="text" id="rc-note" autocomplete="off"></div>
+      <div id="rc-preview"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="rc-submit">Record receipt</button>
+        <button class="btn ghost" type="button" data-cancel="rc" hidden>Cancel correction</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── rates ───────── -->
+  <section class="card panel" id="panel-rates" hidden>
+    <h2 id="rt-title">Log an exchange rate</h2>
+    <p class="hint">Rupees per unit of foreign currency, on a date. An invoice is booked at the latest rate logged on or before its date; outstanding money is estimated at the latest rate on or before the as-of date. Up to four decimals.</p>
+    <form id="rt-form" novalidate>
+      <div class="correcting" id="rt-correcting" hidden></div>
+      <div class="row2">
+        <div class="field"><label for="rt-date">Rate date</label><div class="inp"><input type="date" id="rt-date"></div></div>
+        <div class="field"><label for="rt-currency">Currency</label><select id="rt-currency"></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="rt-rate">Rupees</label><input type="text" id="rt-rate" inputmode="decimal" autocomplete="off" placeholder="e.g. 85.1234"></div>
+        <div class="field"><label for="rt-per">For</label><select id="rt-per"><option value="1">1 unit</option><option value="100">100 units (yen is often quoted per 100)</option></select></div>
+      </div>
+      <div class="field"><label for="rt-source">Where the rate comes from</label><input type="text" id="rt-source" autocomplete="off" placeholder="e.g. bank TT buying rate, reference rate, rate on the invoice"></div>
+      <div class="field" id="rt-note-field" hidden><label for="rt-note">Why this correction</label><input type="text" id="rt-note" autocomplete="off"></div>
+      <div id="rt-preview"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="rt-submit">Log rate</button>
+        <button class="btn ghost" type="button" data-cancel="rt" hidden>Cancel correction</button>
+      </div>
+    </form>
+    <h3 class="sub">Rates in use</h3>
+    <div id="rates-list"></div>
+  </section>
+
+  <!-- ───────── LUT ───────── -->
+  <section class="card panel" id="panel-lut" hidden>
+    <h2 id="lt-title">Record a Letter of Undertaking (FORM GST RFD-11)</h2>
+    <p class="hint">An LUT is furnished for a financial year and before export. Cover runs from the filing date, or 1 April if you filed earlier, to 31 March. Invoices dated before the filing date are not covered.</p>
+    <form id="lt-form" novalidate>
+      <div class="correcting" id="lt-correcting" hidden></div>
+      <div class="row3">
+        <div class="field"><label for="lt-fy">Financial year</label><input type="text" id="lt-fy" autocomplete="off" placeholder="e.g. 2027-28"></div>
+        <div class="field"><label for="lt-arn">ARN</label><input type="text" id="lt-arn" autocomplete="off"></div>
+        <div class="field"><label for="lt-filed">Filed on</label><div class="inp"><input type="date" id="lt-filed"></div></div>
+      </div>
+      <div class="field" id="lt-note-field" hidden><label for="lt-note">Why this correction</label><input type="text" id="lt-note" autocomplete="off"></div>
+      <div id="lt-preview"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="lt-submit">Record LUT</button>
+        <button class="btn ghost" type="button" data-cancel="lt" hidden>Cancel correction</button>
+      </div>
+    </form>
+    <h3 class="sub">LUTs on record</h3>
+    <div id="luts-list"></div>
+  </section>
+
+  <!-- ───────── log ───────── -->
+  <section class="card panel" id="panel-log" hidden>
+    <h2>The log, newest first</h2>
+    <p class="hint">Nothing is edited or deleted. A correction is a new entry that supersedes the old one; a void cancels one. Both carry a reason, and the original stays here, marked.</p>
+    <div class="voidbox" id="void-box" hidden>
+      <p id="void-what"></p>
+      <div class="field"><label for="void-note">Why void it</label><input type="text" id="void-note" autocomplete="off"></div>
+      <div id="void-preview"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="button" id="void-go">Void it</button>
+        <button class="btn ghost" type="button" id="void-cancel">Keep it</button>
+      </div>
+    </div>
+    <div id="log-list"></div>
+  </section>
+
+  <!-- ───────── rules ───────── -->
+  <section class="card panel" id="panel-rules" hidden>
+    <h2>The rules this board applies</h2>
+    <div id="sources"></div>
+    <h3 class="sub">Periods in force</h3>
+    <p class="hint">Change one only when the rule changes or your bank says otherwise. A change is recorded in the log and applies to every invoice on the board, old ones included.</p>
+    <form id="st-form" novalidate>
+      <div class="row2">
+        <div class="field"><label for="st-femaRegimeStart">2026 FEMA periods apply to exports from</label><div class="inp"><input type="date" id="st-femaRegimeStart"></div></div>
+        <div class="field"><label for="st-servicesFemaFrom">Rule 96A "whichever is later" applies to invoices from</label><div class="inp"><input type="date" id="st-servicesFemaFrom"></div></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="st-femaMonths">FEMA months</label><input type="number" id="st-femaMonths" min="1" max="60" step="1"></div>
+        <div class="field"><label for="st-femaMonthsINR">FEMA months, rupee exports</label><input type="number" id="st-femaMonthsINR" min="1" max="60" step="1"></div>
+        <div class="field"><label for="st-cautionMonths">Advance-or-LC after, months past due</label><input type="number" id="st-cautionMonths" min="1" max="60" step="1"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="st-goodsExportMonths">Rule 96A goods, months</label><input type="number" id="st-goodsExportMonths" min="1" max="24" step="1"></div>
+        <div class="field"><label for="st-servicesMonths">Rule 96A services, months</label><input type="number" id="st-servicesMonths" min="1" max="60" step="1"></div>
+        <div class="field"><label for="st-graceDays">Rule 96A days to pay</label><input type="number" id="st-graceDays" min="1" max="120" step="1"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="st-dueSoonDays">Amber, days before due</label><input type="number" id="st-dueSoonDays" min="1" max="365" step="1"></div>
+        <div class="field"><label for="st-staleRateDays">Stale rate, days</label><input type="number" id="st-staleRateDays" min="1" max="365" step="1"></div>
+        <div class="field"><label for="st-lutRenewDays">LUT reminder, days</label><input type="number" id="st-lutRenewDays" min="1" max="180" step="1"></div>
+      </div>
+      <div id="st-preview"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Check and save periods</button>
+        <button class="btn ghost" type="button" id="st-defaults">Fill in the sourced defaults</button>
+      </div>
+    </form>
+    <h3 class="sub">Your data</h3>
+    <p class="hint">Everything is in one file on this machine, readable only by your user account: <code id="data-path"></code>. Back it up by copying it. The tool refuses to open a damaged or cut-off file rather than starting empty.</p>
+  </section>
+
+  <p class="foot-note">See also, in Open MSME: <a href="https://sreenivas-sadhu-prabhakara.github.io/export-proceeds-radar-edpms-ebrc/">Export Proceeds Radar (EDPMS / eBRC)</a> · <a href="https://sreenivas-sadhu-prabhakara.github.io/export-services-gst-lut-helper/">Export-of-Services GST &amp; LUT Helper</a> · <a href="https://sreenivas-sadhu-prabhakara.github.io/lut-autopilot-annual-rfd-11-pack/">LUT Autopilot</a> · <a href="https://sreenivas-sadhu-prabhakara.github.io/13-week-cash-flow-forecaster/">13-Week Cash-Flow Forecaster</a></p>
+</main>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
