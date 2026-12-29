@@ -454,3 +454,57 @@ func TestBoardCSV(t *testing.T) {
 		t.Errorf("csv: %s", s)
 	}
 }
+
+// Review: a correction to the rupees a bank credited, or to the latest rate,
+// moves the FX difference and the outstanding estimate; the preview must name
+// them instead of saying nothing changes (trap 24).
+func TestPreviewNamesRupeeChanges(t *testing.T) {
+	b := newBook(t)
+	b.add(rate("2026-10-14", "USD", "83.25", 1))
+	latest := b.add(rate("2026-12-26", "USD", "85.10", 1))
+	b.add(inv("EXP-001", "2026-10-15", "goods", "2026-10-20", "USD", "12,500.00", "igst"))
+	fira := b.add(rcpt("FIRA-1", "2026-12-20", "USD", "5,000.00", "4,24,500.00", "EXP-001", "5000"))
+
+	before := b.l.Live().Board(Day(today))
+	fix := fira.AsInput()
+	fix.Supersedes, fix.Note = fira.Seq, "bank advice says 4,42,500"
+	fix.Receipt.INRCredited = "442500.00"
+	b.add(fix)
+	changes := Changes(before, b.l.Live().Board(Day(today)))
+	if len(changes) != 1 || !strings.Contains(changes[0], "rupees received Rs 4,24,500.00 -> Rs 4,42,500.00") ||
+		!strings.Contains(changes[0], "FX difference Rs 8,250.00 -> Rs 26,250.00") {
+		t.Errorf("receipt rupee correction preview: %v", changes)
+	}
+
+	before = b.l.Live().Board(Day(today))
+	cr := latest.AsInput()
+	cr.Supersedes, cr.Note = latest.Seq, "typo, was 81.50"
+	cr.Rate.Rate = "81.5000"
+	b.add(cr)
+	changes = Changes(before, b.l.Live().Board(Day(today)))
+	if len(changes) != 1 || !strings.Contains(changes[0], "outstanding rupee estimate Rs 6,38,250.00 -> Rs 6,11,250.00") {
+		t.Errorf("latest-rate correction preview: %v", changes)
+	}
+}
+
+// Review: a currency whose open invoices all lack a rate has no rupee total;
+// it must not read "Rs 0.00".
+func TestExposureWithNoRateIsNotZero(t *testing.T) {
+	b := newBook(t)
+	b.add(inv("EU-1", "2026-10-15", "services", "", "EUR", "3,000.00", "igst"))
+	b.add(rate("2026-10-15", "USD", "83", 1))
+	b.add(inv("US-1", "2026-10-15", "services", "", "USD", "100", "igst"))
+	b.add(inv("US-2", "2026-10-15", "services", "", "USD", "50", "igst"))
+	for _, x := range b.board("2026-12-29").Exposure {
+		switch x.Currency {
+		case "EUR":
+			if strings.Contains(x.EstimateINR, "Rs 0.00") || !strings.Contains(x.EstimateINR, "not computed") {
+				t.Errorf("EUR estimate with no rate: %q", x.EstimateINR)
+			}
+		case "USD":
+			if x.EstimateINR != "Rs 12,450.00" {
+				t.Errorf("USD estimate: %q", x.EstimateINR)
+			}
+		}
+	}
+}

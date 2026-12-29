@@ -89,7 +89,7 @@ Tests: `gofmt -l . && go vet ./... && go test ./...`
 - **Does not compute the rule 96A tax or interest amount.** It gives the dates, and it does not record whether that tax was paid.
 - **Not covered:** the export declaration for services (from October 2026), reductions and write-offs, the Rs 10 lakh self-declaration route, refund claims (Form RFD-01, replaced 1 December 2026), GSTR-1 Table 6A, and bonds instead of an LUT. For EDPMS, eBRC and write-offs see [Export Proceeds Radar](https://sreenivas-sadhu-prabhakara.github.io/export-proceeds-radar-edpms-ebrc/). For the services export declaration and Table 6A see the [Export-of-Services GST & LUT Helper](https://sreenivas-sadhu-prabhakara.github.io/export-services-gst-lut-helper/).
 - **Bank charges abroad:** whether charges deducted abroad count towards realisation is for your AD bank. Apply the amount the bank accepts.
-- **Settled in rupees:** the tool cannot see how a foreign-currency invoice was settled. Tick the box when it was.
+- **Settled in rupees:** the tool cannot see how a foreign-currency invoice was settled. Tick the box when it was, and record the receipt in the invoice's currency with the rupees credited: a receipt can only be applied to invoices in its own currency.
 - **Old exports:** for shipments or invoices before 1 October 2026 the tool deliberately computes no FEMA due date until you enter the period your bank confirms.
 - **Exchange rates are yours.** Which rate applies for your books or for GST is for your accountant. The tool converts with whatever you log.
 - **Not advice.** Nothing here makes anyone compliant.

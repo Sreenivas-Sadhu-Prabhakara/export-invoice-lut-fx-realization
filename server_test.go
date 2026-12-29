@@ -138,3 +138,28 @@ func TestRefusedEntryLeavesFileAlone(t *testing.T) {
 		t.Fatal("a refused entry changed the file")
 	}
 }
+
+// Review: another site open in the same browser must not be able to post an
+// entry (a forged settings entry would push every FEMA due date out).
+func TestCrossSitePostRefused(t *testing.T) {
+	ts, path := testServer(t)
+	body := `{"kind":"settings","settings":{"femaRegimeStart":"2026-10-01","femaMonths":60,"femaMonthsINR":60,"cautionMonths":60,"goodsExportMonths":3,"servicesMonths":60,"servicesFemaFrom":"2024-07-10","graceDays":15,"dueSoonDays":30,"staleRateDays":7,"lutRenewDays":30}}`
+	req, _ := http.NewRequest("POST", ts.URL+"/api/entry", strings.NewReader(body))
+	req.Header.Set("Content-Type", "text/plain")
+	req.Header.Set("Origin", "https://evil.example")
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusForbidden {
+		t.Fatalf("cross-site post: status %d, want 403", res.StatusCode)
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Fatal("a refused cross-site post wrote the data file")
+	}
+	if code, _ := post(t, ts, "/api/entry", body); code != 200 {
+		t.Fatalf("same-origin post: %d", code)
+	}
+}

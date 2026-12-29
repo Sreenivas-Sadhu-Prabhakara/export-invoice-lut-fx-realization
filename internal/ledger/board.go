@@ -464,7 +464,7 @@ func (lv *Live) exposure(asOf time.Time, rows []Row) ([]Exposure, []Unallocated)
 		n                                      int
 		invoiced, realised, out, overdue, free int64
 		est                                    int64
-		missing                                int
+		open, missing                          int
 	}
 	by := map[string]*acc{}
 	get := func(c string) *acc {
@@ -484,6 +484,7 @@ func (lv *Live) exposure(asOf time.Time, rows []Row) ([]Exposure, []Unallocated)
 			a.overdue += r.OutMinor
 		}
 		if r.OutMinor > 0 {
+			a.open++
 			if r.EstimateINR == "" {
 				a.missing++
 			} else if inv.Currency == "INR" {
@@ -521,6 +522,9 @@ func (lv *Live) exposure(asOf time.Time, rows []Row) ([]Exposure, []Unallocated)
 		if a.missing > 0 {
 			est = fmt.Sprintf("%s, leaving out %s with no rate logged", est, plural(a.missing, "invoice"))
 		}
+		if a.missing > 0 && a.missing == a.open {
+			est = fmt.Sprintf("not computed: no %s rate logged for %s", c, plural(a.missing, "invoice"))
+		}
 		if a.out == 0 {
 			est = "nothing outstanding"
 		}
@@ -555,7 +559,8 @@ func Changes(before, after Board) []string {
 		for _, f := range []struct{ name, old, new string }{
 			{"amount", w.Amount, a.Amount}, {"realised", w.Realised, a.Realised}, {"FEMA due", w.FEMADue, a.FEMADue},
 			{"GST clock", w.GSTClock, a.GSTClock}, {"LUT", w.LUT, a.LUT}, {"booked at", w.BookedINR, a.BookedINR},
-			{"status", w.Level, a.Level},
+			{"rupees received", w.RealisedINR, a.RealisedINR}, {"FX difference", w.FXDiff, a.FXDiff},
+			{"outstanding rupee estimate", w.EstimateINR, a.EstimateINR}, {"status", w.Level, a.Level},
 		} {
 			if f.old != f.new {
 				diffs = append(diffs, fmt.Sprintf("%s %s -> %s", f.name, blank(f.old), blank(f.new)))

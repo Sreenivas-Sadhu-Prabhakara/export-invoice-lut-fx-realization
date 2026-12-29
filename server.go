@@ -22,6 +22,7 @@ type Server struct {
 	store *Store
 	ui    fs.FS
 	mux   *http.ServeMux
+	safe  http.Handler
 	now   func() time.Time
 }
 
@@ -33,6 +34,9 @@ func NewServer(store *Store, ui fs.FS) *Server {
 	s.mux.HandleFunc("GET /api/board", s.handleBoard)
 	s.mux.HandleFunc("GET /api/board.csv", s.handleBoardCSV)
 	s.mux.HandleFunc("POST /api/entry", s.handleEntry)
+	// Another web page open in the same browser must not be able to post
+	// entries here (a forged settings entry could make overdue money read green).
+	s.safe = http.NewCrossOriginProtection().Handler(s.mux)
 	return s
 }
 
@@ -40,7 +44,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
-	s.mux.ServeHTTP(w, r)
+	s.safe.ServeHTTP(w, r)
 }
 
 // today is taken at the moment of each request, so a page left open overnight
